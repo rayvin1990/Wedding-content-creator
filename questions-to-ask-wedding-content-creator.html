@@ -293,6 +293,18 @@ footer{border-top:1px solid var(--line);margin-top:0;padding:46px 0 52px}
 .qgroup .qa .bad::before{content:"!";position:absolute;left:5px;top:0;font-weight:700;color:#b06a5f;font-family:var(--sans)}
 .qgroup .qa .bad b{color:#8a5a55}
 
+/* ---- email capture ---- */
+.formcard{margin:64px 0 0;padding:48px 44px;background:var(--paper-2);border-radius:22px;box-shadow:inset 0 0 0 1px var(--line-soft);text-align:center}
+.formcard h2{margin:0 0 10px;font-size:2rem}
+.formcard p.sub{color:var(--ink-2);max-width:30em;margin:0 auto 26px}
+.frow{display:flex;gap:10px;max-width:480px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+.frow input[type=email]{flex:1;min-width:240px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:14px 22px;font-family:var(--text);font-size:1rem;color:var(--ink)}
+.frow .btn{border:0}
+.form-note{font-size:.78rem;color:var(--muted);margin:14px 0 0}
+.form-ok{display:none;max-width:480px;margin:0 auto}
+.form-ok.show{display:block}
+@media(max-width:920px){.formcard{padding:36px 24px;border-radius:18px}}
+
 /* ---- printable checklist ---- */
 .takeaway{margin:48px 0;padding:40px 42px 34px;background:var(--paper-2);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line-soft)}
 .takeaway h3{margin:0 0 4px;font-size:1.7rem}
@@ -547,6 +559,24 @@ footer{border-top:1px solid var(--line);margin-top:0;padding:46px 0 52px}
     <details><summary>What deposit, cancellation, and refund terms are normal?</summary><p>Expect a retainer of roughly 20-40% to hold the date, a clear final-payment deadline, and a written rescheduling and cancellation policy that says what happens to your deposit. Verbal-only terms, full payment far in advance, or an &ldquo;all sales final&rdquo; policy with no reschedule path are reasons to keep looking &mdash; and every one of these terms belongs in a signed contract.</p></details>
     <details><summary>How far in advance should I book a wedding content creator, and can I hire one last minute?</summary><p>It depends on the creator and your date. In-demand creators book 6-12 months ahead for peak-season Saturdays, much like photo and video, but because this is a newer category with a lot of newer and part-time creators, many couples successfully book 2-6 weeks out and some even closer. Start looking the moment the category is on your list so you can pick rather than settle, ask for date-specific availability, and never let a short timeline skip the signed contract. To size the coverage once you book, see our <a href="/wedding-content-creator-hours">guide to wedding content creator hours of coverage</a>.</p></details>
   </div>
+
+  <div class="formcard rv" id="get">
+    <h2>Get the one-page printable version</h2>
+    <p class="sub">All 17 checkpoints and the five walk-away red flags as a clean one-pager &mdash; print it, tick it off on every discovery call, and keep it next to your contract. Free, no fluff.</p>
+    <form id="leadForm" novalidate>
+      <div class="frow">
+        <input type="text" id="company" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+        <input type="email" id="email" name="email" placeholder="you@email.com" aria-label="Email address" required>
+        <button class="btn btn-solid" type="submit" id="leadBtn">Send me the checklist</button>
+      </div>
+      <p class="form-note">The download starts immediately. No spam, unsubscribe anytime.</p>
+      <p class="form-note" style="margin-top:10px">Prefer to skip email for now? <a href="assets/wedding-content-creator-questions-checklist.docx" download>Download the .docx directly</a>.</p>
+    </form>
+    <div class="form-ok" id="formOk">
+      <h2>You&rsquo;re in &mdash; download starting</h2>
+      <p class="sub" style="margin-bottom:0">Your one-page checklist should be saving now; check your downloads folder.</p>
+    </div>
+  </div>
 </div></article>
 
 <footer>
@@ -584,6 +614,30 @@ const io=new IntersectionObserver((es)=>{
   es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target);} });
 },{threshold:.12});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+/* lead capture — same private endpoint as the contract page */
+(function(){
+  const form=document.getElementById('leadForm');if(!form)return;
+  const ok=document.getElementById('formOk'),email=document.getElementById('email'),leadBtn=document.getElementById('leadBtn'),honey=document.getElementById('company');
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(honey.value){return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)){email.focus();email.style.borderColor='#b05b4e';return;}
+    leadBtn.disabled=true;leadBtn.textContent='Sending\u2026';
+    let sent=false;
+    try{
+      const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value.trim(),page:'questions',source:'weddingcontentguide.com',company:honey.value})});
+      sent=r.ok;
+    }catch(err){sent=false;}
+    if(!sent){leadBtn.disabled=false;leadBtn.textContent='Send me the checklist';alert('That did not go through \u2014 use the direct .docx link below, or try again in a moment.');return;}
+    if(typeof gtag==='function'){gtag('event','generate_lead',{form:'questions'});}
+    form.style.display='none';ok.classList.add('show');
+    const dl=document.createElement('a');
+    dl.href='assets/wedding-content-creator-questions-checklist.docx';
+    dl.setAttribute('download','');
+    document.body.appendChild(dl);dl.click();dl.remove();
+  });
+})();
 </script>
 </body>
 </html>
